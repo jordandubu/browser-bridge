@@ -3,11 +3,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Firefox Add-on](https://img.shields.io/badge/Firefox-Add--on-orange)](https://addons.mozilla.org)
 
-Bridge opencode into your browser. Read pages, execute JavaScript, and audit for security flaws — all from your terminal. Purpose-built for bug bounty hunting.
+Bridge your coding agent into your browser. Read pages, execute JavaScript, and audit for security flaws — all from your terminal. Purpose-built for bug bounty hunting.
+
+Works with [omp](https://github.com/can1357/oh-my-pi) (primary) and [opencode](https://opencode.ai); any stdio MCP client works.
 
 ## Why
 
-Bug bounty hunters spend half their time switching between browser and tools. browser-bridge puts opencode directly inside the page. Browse normally, then ask opencode to read the DOM, run JS, or scan for vulnerabilities — no proxies, no manual export, no context switching.
+Bug bounty hunters spend half their time switching between browser and tools. browser-bridge puts the agent directly inside the page. Browse normally, then ask it to read the DOM, run JS, or scan for vulnerabilities — no proxies, no manual export, no context switching.
 
 ## Why not firefox-devtools-mcp
 
@@ -26,10 +28,10 @@ browser-bridge works wonderfully alongside [OWASP ZAP](https://www.zaproxy.org/)
 ## Architecture
 
 ```
-opencode ──▶ MCP server (stdio) ──▶ Unix socket ──▶ host.js (native messaging) ──▶ browser addon ──▶ page
+omp / opencode ──▶ MCP server (stdio) ──▶ Unix socket ──▶ host.js (native messaging) ──▶ browser addon ──▶ page
 ```
 
-The MCP server talks to opencode over stdio. It forwards commands through a Unix socket to the native messaging host, which relays them into the browser's active tab. Responses flow back the same way.
+The MCP server talks to the agent over stdio. It forwards commands through a Unix socket to the native messaging host, which relays them into the browser's active tab. Responses flow back the same way.
 
 ## Requirements
 
@@ -59,6 +61,43 @@ exists. No manual config editing.
 
 Install the addon from the [Firefox Add-ons store](https://addons.mozilla.org),
 restart omp, and the `browser_*` tools are available (`/mcp list` to confirm).
+
+### Manual MCP config
+
+omp reads `mcpServers` in `~/.omp/agent/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "browser-bridge": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/browser-bridge/host/mcp-server.js"],
+      "timeout": 30000
+    }
+  }
+}
+```
+
+opencode reads `mcp.servers` in `~/.config/opencode/opencode.json(c)` — its
+servers do **not** live under a root `mcpServers` key, and `enabled` is not a
+valid field (use `disabled: true` to keep one configured but unconnected):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "browser-bridge": {
+        "type": "local",
+        "command": ["node", "/absolute/path/to/browser-bridge/host/mcp-server.js"]
+      }
+    }
+  }
+}
+```
+
+Any other stdio MCP client works the same way: point it at
+`host/mcp-server.js` (see Contributing).
 
 ## Tools
 
@@ -203,7 +242,7 @@ npm run reload-host  # restart host bridge
 
 ## Contributing
 
-PRs welcome. Only opencode is supported — if you want Cursor, Claude Code, or another MCP client, add it yourself. The bridge is client-agnostic (stdio MCP), so it should just work. Test with `devbox run test-tools` and `npm run lint`.
+PRs welcome. omp and opencode are wired by `install.sh`; for Cursor, Claude Code, or another MCP client, point it at `host/mcp-server.js` yourself. The bridge is client-agnostic (stdio MCP), so it should just work. Test with `devbox run test-tools` and `npm run lint`.
 
 ## License
 
