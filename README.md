@@ -2,7 +2,7 @@
 
 [![Firefox Add-on](https://img.shields.io/amo/v/browser-bridge?label=Firefox%20Add-on&color=orange)](https://addons.mozilla.org/firefox/addon/browser-bridge/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%E2%89%A520-brightgreen)](https://nodejs.org)
 [![Tests](https://github.com/jordandubu/browser-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/jordandubu/browser-bridge/actions/workflows/ci.yml)
 
 **Let your coding agent drive the browser you're already logged into.** Read the DOM, run JS, click, type, upload files, capture console/network/WebSocket traffic — and audit the page for XSS, CSP and CORS flaws — from inside a real Firefox tab.
@@ -24,7 +24,7 @@ browser-bridge inverts the usual design: instead of driving a browser from outsi
 
 ## Install
 
-Requires [Firefox](https://www.mozilla.org/firefox/), [Node.js](https://nodejs.org) ≥ 18, and one of [omp](https://github.com/can1357/oh-my-pi) / [opencode](https://opencode.ai).
+Requires [Firefox](https://www.mozilla.org/firefox/), [Node.js](https://nodejs.org) ≥ 20, and one of [omp](https://github.com/can1357/oh-my-pi) / [opencode](https://opencode.ai).
 
 ```bash
 # Linux/macOS/WSL — registers the native host and wires your MCP client

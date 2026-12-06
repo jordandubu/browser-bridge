@@ -25,6 +25,11 @@ versions that track the Firefox addon's `manifest.json`.
   release step, not a per-commit one.
 - `package.json` gains license, repository, homepage, keywords, `engines`, and
   npm scripts (`test`, `test:tools`); its version tracks the addon.
+- `web-ext` 8 -> 10 for the lint/build/test toolchain. Dev-only: nothing in the
+  shipped addon or host changes. An `overrides` entry pins the one remaining
+  transitive `minimatch` advisory (a glob-DoS in `multimatch`), so `npm audit`
+  reports zero.
+- Dependabot watches npm and GitHub Actions monthly.
 
 ### Fixed
 

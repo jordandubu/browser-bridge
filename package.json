@@ -11,7 +11,7 @@
     "reload-host": "pkill -f 'host/host.js' 2>/dev/null; sleep 0.5; node host/host.js &"
   },
   "devDependencies": {
-    "web-ext": "^8.0.0"
+    "web-ext": "^10.9.0"
   },
   "license": "MIT",
   "author": {
@@ -39,6 +39,11 @@
     "opencode"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
+  },
+  "overrides": {
+    "multimatch": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
