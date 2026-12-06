@@ -118,27 +118,61 @@ fi
 
 # --- wire MCP config: omp first, then opencode if present ----------------------
 # omp native user config: ~/.omp/agent/mcp.json (profiles: ~/.omp/profiles/<name>/agent/mcp.json)
-write_json_entry() { # file, key, json-object-string, create-if-missing
-  "$NODE_BIN" - "$1" "$2" "$3" <<'EOF'
+# keyPath/dropPath are dotted: each client nests the server map differently.
+write_json_entry() { # file, dotted-key-path, json-object-string, create-if-missing, [dotted-path-to-drop]
+  "$NODE_BIN" - "$@" <<'EOF'
 const fs = require("fs");
-const [file, key, entryJson, createIfMissing] = process.argv.slice(2);
+const [file, keyPath, entryJson, createIfMissing, dropPath] = process.argv.slice(2);
 const entry = JSON.parse(entryJson);
+const path = keyPath.split(".");
+const get = (o, p) => p.reduce((x, k) => (x && typeof x === "object" ? x[k] : undefined), o);
+const del = (o, p) => {
+  const parent = p.length === 1 ? o : get(o, p.slice(0, -1));
+  if (!parent || typeof parent !== "object" || !(p[p.length - 1] in parent)) return false;
+  delete parent[p[p.length - 1]];
+  return true;
+};
+const set = (o, p, v) => {
+  for (const k of p.slice(0, -1)) { if (!o[k] || typeof o[k] !== "object") o[k] = {}; o = o[k]; }
+  o[p[p.length - 1]] = v;
+};
 let cfg;
 if (fs.existsSync(file)) {
   try { cfg = JSON.parse(fs.readFileSync(file, "utf8")); }
-  catch (e) { console.error(`warning: ${file} is not valid JSON — add the "${key}" MCP entry manually`); process.exit(0); }
+  catch (e) {
+    // JSONC (comments/trailing commas) is valid for opencode but not JSON.parse —
+    // print the exact block instead of corrupting the user's file.
+    const snippet = JSON.stringify({ [path[path.length - 1]]: entry }, null, 2)
+      .split("\n").map((l) => "  " + l).join("\n");
+    console.error(`warning: ${file} is not plain JSON (JSONC?) — add this by hand under "${path.slice(0, -1).join(".")}":\n${snippet}`);
+    process.exit(3);
+  }
 } else if (!createIfMissing) {
   process.exit(0);
 } else {
   cfg = {};
 }
-cfg.mcpServers = cfg.mcpServers || {};
-const existing = JSON.stringify(cfg.mcpServers[key] || null);
-const wanted = JSON.stringify(entry);
-if (existing === wanted) { console.log(`${key} already wired in ${file}`); process.exit(0); }
-cfg.mcpServers[key] = entry;
-fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
-console.log(`${existing === "null" ? "added" : "updated"} ${key} in ${file}`);
+const log = [];
+if (dropPath && del(cfg, dropPath.split("."))) {
+  const dp = dropPath.split(".");
+  log.push(`removed stale ${dropPath}`);
+  for (let i = dp.length - 1; i >= 1; i--) {
+    const parentPath = dp.slice(0, i);
+    const node = get(cfg, parentPath);
+    if (node && typeof node === "object" && Object.keys(node).length === 0) {
+      del(cfg, parentPath);
+      log.push(`removed empty ${parentPath.join(".")}`);
+    }
+  }
+}
+if (JSON.stringify(get(cfg, path)) === JSON.stringify(entry)) {
+  log.push(`${keyPath} already wired`);
+} else {
+  log.push(`${get(cfg, path) === undefined ? "added" : "updated"} ${keyPath}`);
+  set(cfg, path, entry);
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
+}
+console.log(`${log.join("; ")} in ${file}`);
 EOF
 }
 
@@ -150,19 +184,24 @@ if [ -d "$HOME/.omp" ]; then
   if [ ! -f "$HOME/.omp/agent/mcp.json" ]; then
     printf '{\n  "$schema": "%s",\n  "mcpServers": {}\n}\n' "$OMP_SCHEMA" > "$HOME/.omp/agent/mcp.json"
   fi
-  write_json_entry "$HOME/.omp/agent/mcp.json" "browser-bridge" "{$OMP_MCP_JSON}" false
+  write_json_entry "$HOME/.omp/agent/mcp.json" "mcpServers.browser-bridge" "{$OMP_MCP_JSON}" false
   log "omp MCP config ready: $HOME/.omp/agent/mcp.json"
 fi
 
 # opencode: only wire it if opencode is actually installed/used
+# Schema is opencode's own: root "mcp.servers.<name>" (root "mcpServers" is not
+# read by opencode at all). Entries written by older installers are dropped.
 OPENCODE_CONFIG=""
 for cand in "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.jsonc"; do
   [ -f "$cand" ] && { OPENCODE_CONFIG="$cand"; break; }
 done
 if [ -n "$OPENCODE_CONFIG" ]; then
-  write_json_entry "$OPENCODE_CONFIG" "browser-bridge" \
-    "{\"type\": \"local\", \"command\": [\"node\", \"$MCP\"]}" false
-  log "opencode MCP config ready: $OPENCODE_CONFIG"
+  if write_json_entry "$OPENCODE_CONFIG" "mcp.servers.browser-bridge" \
+    "{\"type\": \"local\", \"command\": [\"node\", \"$MCP\"]}" false "mcpServers.browser-bridge"; then
+    log "opencode MCP config ready: $OPENCODE_CONFIG"
+  else
+    log "opencode MCP config NOT written — apply the block above to $OPENCODE_CONFIG"
+  fi
 fi
 
 echo

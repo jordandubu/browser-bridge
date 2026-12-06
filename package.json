@@ -1,7 +1,7 @@
 {
   "name": "browser-bridge",
   "version": "1.0.0",
-  "description": "Browser addon that lets opencode read and interact with web pages",
+  "description": "Browser addon that lets coding agents read and interact with web pages",
   "scripts": {
     "build": "web-ext build --source-dir addon --overwrite-dest",
     "dev": "web-ext run --source-dir addon --firefox=firefox",
