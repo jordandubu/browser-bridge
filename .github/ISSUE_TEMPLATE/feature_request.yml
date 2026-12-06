@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest a new tool, capability, or workflow improvement.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the task you are doing and where browser-bridge gets in the way.
+      placeholder: "When auditing a SPA I have to ... because there is no tool for ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: |
+        What should the tool or change do? If it is a new `browser_*` tool, sketch
+        its name, arguments, and return shape.
+      placeholder: |
+        browser_new_thing(selector?) -> { ... }
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing tools or workarounds you tried, and why they fall short.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Addon (content/background)
+        - Host / native messaging
+        - MCP server / tool interface
+        - Installer
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to open a PR for this.
+          required: false

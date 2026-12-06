@@ -1,14 +1,44 @@
 {
   "name": "browser-bridge",
-  "version": "1.0.0",
-  "description": "Browser addon that lets coding agents read and interact with web pages",
+  "version": "1.7.0",
+  "description": "Firefox addon + MCP server that lets omp and opencode read, drive, and security-audit the browser tab you are in",
   "scripts": {
     "build": "web-ext build --source-dir addon --overwrite-dest",
     "dev": "web-ext run --source-dir addon --firefox=firefox",
-    "reload-host": "pkill -f 'host/host.js' 2>/dev/null; sleep 0.5; node host/host.js &",
-    "lint": "web-ext lint --source-dir addon"
+    "lint": "web-ext lint --source-dir addon",
+    "test": "node tests/test-selector-logic.js && node tests/test-mcp-relay.js",
+    "test:tools": "bash tests/test-tools.sh",
+    "reload-host": "pkill -f 'host/host.js' 2>/dev/null; sleep 0.5; node host/host.js &"
   },
   "devDependencies": {
     "web-ext": "^8.0.0"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Jordan Dubu",
+    "email": "admin@dubujordan.fr"
+  },
+  "homepage": "https://github.com/jordandubu/browser-bridge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jordandubu/browser-bridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jordandubu/browser-bridge/issues"
+  },
+  "keywords": [
+    "firefox",
+    "firefox-addon",
+    "mcp",
+    "mcp-server",
+    "browser-automation",
+    "bug-bounty",
+    "security-audit",
+    "xss",
+    "omp",
+    "opencode"
+  ],
+  "engines": {
+    "node": ">=18"
   }
 }

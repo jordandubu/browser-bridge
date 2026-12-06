@@ -1,53 +1,37 @@
 # browser-bridge
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Firefox Add-on](https://img.shields.io/badge/Firefox-Add--on-orange)](https://addons.mozilla.org)
+[![Firefox Add-on](https://img.shields.io/amo/v/browser-bridge?label=Firefox%20Add-on&color=orange)](https://addons.mozilla.org/firefox/addon/browser-bridge/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)](https://nodejs.org)
+[![Tests](https://github.com/jordandubu/browser-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/jordandubu/browser-bridge/actions/workflows/ci.yml)
 
-Bridge your coding agent into your browser. Read pages, execute JavaScript, and audit for security flaws — all from your terminal. Purpose-built for bug bounty hunting.
+**Let your coding agent drive the browser you're already logged into.** Read the DOM, run JS, click, type, upload files, capture console/network/WebSocket traffic — and audit the page for XSS, CSP and CORS flaws — from inside a real Firefox tab.
 
 Works with [omp](https://github.com/can1357/oh-my-pi) (primary) and [opencode](https://opencode.ai); any stdio MCP client works.
 
-## Why
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Agent talks MCP over stdio to the bridge server, which relays over a Unix socket to the native messaging host, which drives the Firefox addon inside the active tab." width="880">
+</p>
 
-Bug bounty hunters spend half their time switching between browser and tools. browser-bridge puts the agent directly inside the page. Browse normally, then ask it to read the DOM, run JS, or scan for vulnerabilities — no proxies, no manual export, no context switching.
+## Why this exists
 
-## Why not firefox-devtools-mcp
+Two things make browser automation miserable in practice:
 
-Alternative MCP servers like [Mozilla's firefox-devtools-mcp](https://github.com/mozilla/firefox-devtools-mcp) drive Firefox externally through WebDriver BiDi. That approach works, but it leaves a detectable fingerprint:
+1. **You are not logged in.** A fresh Playwright/Chromium context sees a logged-out site, so every task starts with re-authenticating or exporting cookies.
+2. **The target can tell.** WebDriver-based tooling sets `navigator.webdriver = true` and enables Marionette. Cloudflare, Akamai and friends block the session before you learn anything.
 
-- Sets `navigator.webdriver = true` and enables Marionette
-- Alters other browser fingerprint signals
-- Gets blocked by Cloudflare, Akamai, and other bot detection on the very targets you want to test
-
-browser-bridge takes the opposite approach. Instead of driving the browser from outside, it runs **inside** the page as a Firefox addon. No WebDriver flag, no Marionette, no modified fingerprint — sites can't tell you're there. You see the page exactly as a real user does, which means the security findings you get are the ones that actually matter in the wild.
-
-## ZAP integration
-
-browser-bridge works wonderfully alongside [OWASP ZAP](https://www.zaproxy.org/). Run ZAP as your proxy for active/passive scanning, and use browser-bridge to navigate, read responses, and dig into DOM sinks, CORS, and CSP from inside the page. The two complement each other: ZAP finds server-side issues, browser-bridge finds client-side ones — without either tipping off the target.
-
-## Architecture
-
-```
-omp / opencode ──▶ MCP server (stdio) ──▶ Unix socket ──▶ host.js (native messaging) ──▶ browser addon ──▶ page
-```
-
-The MCP server talks to the agent over stdio. It forwards commands through a Unix socket to the native messaging host, which relays them into the browser's active tab. Responses flow back the same way.
-
-## Requirements
-
-- [omp](https://github.com/can1357/oh-my-pi) (primary) or [opencode](https://opencode.ai)
-- [Firefox](https://www.mozilla.org/firefox/)
-- [Node.js](https://nodejs.org) ≥ 18
+browser-bridge inverts the usual design: instead of driving a browser from outside, the addon runs **inside** the tab you already have. No `navigator.webdriver`, no Marionette, no modified fingerprint, no separate profile, no cookie export. You see the same page the agent sees, which is also why it's usable for bug bounty work against real targets.
 
 ## Install
 
-One-liner (Linux/macOS, incl. WSL):
+Requires [Firefox](https://www.mozilla.org/firefox/), [Node.js](https://nodejs.org) ≥ 18, and one of [omp](https://github.com/can1357/oh-my-pi) / [opencode](https://opencode.ai).
 
 ```bash
+# Linux/macOS/WSL — registers the native host and wires your MCP client
 curl -fsSL https://raw.githubusercontent.com/jordandubu/browser-bridge/main/install.sh | bash
 ```
 
-or from a checkout:
+From a checkout instead:
 
 ```bash
 git clone https://github.com/jordandubu/browser-bridge
@@ -55,12 +39,17 @@ cd browser-bridge
 ./install.sh
 ```
 
-`install.sh` registers the Firefox native messaging host and wires the MCP server
-into **omp** (`~/.omp/agent/mcp.json`) — and into opencode too if its config
-exists. No manual config editing.
+Then install the addon from **[addons.mozilla.org/firefox/addon/browser-bridge](https://addons.mozilla.org/firefox/addon/browser-bridge/)**, restart your agent, and confirm the server is up:
 
-Install the addon from the [Firefox Add-ons store](https://addons.mozilla.org),
-restart omp, and the `browser_*` tools are available (`/mcp list` to confirm).
+```bash
+# omp
+/mcp list
+
+# opencode
+opencode mcp list     # → ✓ browser-bridge  connected
+```
+
+`install.sh` registers the native messaging host, wires **omp** (`~/.omp/agent/mcp.json`), and wires **opencode** too if a config exists — migrating entries written by older installers. Nothing is overwritten: unrelated config keys are preserved, and configs it can't parse (`.jsonc` with comments) are left untouched with a ready-to-paste block printed.
 
 ### Manual MCP config
 
@@ -79,9 +68,7 @@ omp reads `mcpServers` in `~/.omp/agent/mcp.json`:
 }
 ```
 
-opencode reads `mcp.servers` in `~/.config/opencode/opencode.json(c)` — its
-servers do **not** live under a root `mcpServers` key, and `enabled` is not a
-valid field (use `disabled: true` to keep one configured but unconnected):
+opencode reads `mcp.servers` in `~/.config/opencode/opencode.json(c)`. Its servers do **not** live under a root `mcpServers` key, and `enabled` is not a valid field — use `disabled: true` to keep one configured but unconnected:
 
 ```json
 {
@@ -96,154 +83,164 @@ valid field (use `disabled: true` to keep one configured but unconnected):
 }
 ```
 
-Any other stdio MCP client works the same way: point it at
-`host/mcp-server.js` (see Contributing).
+Any other stdio MCP client: point it at `host/mcp-server.js`.
 
-## Tools
+## What it can do
 
-### Page Interaction
+24 tools, grouped by what you're doing.
 
-| Tool | Description |
-|------|-------------|
-| `browser_read` | Extract all visible text from the active tab |
-| `browser_html` | Get full page HTML |
-| `browser_js` | Run arbitrary JavaScript and return the result |
-| `browser_navigate` | Navigate to a URL (new tab by default, or reuse current tab) |
-| `browser_tabs` | List all open tabs or switch to a specific tab by index |
-| `browser_dialog` | Handle native `alert()`/`confirm()`/`prompt()` dialogs — list pending, answer (accept/dismiss/type), or clear |
-
-### Recon & Monitoring
+### Read & drive the page
 
 | Tool | Description |
 |------|-------------|
-| `browser_console` | Capture console.log/error/warn/info/debug output (up to 500 entries) |
-| `browser_network` | Capture ALL network requests (page load + fetch/XHR) with URL, method, type |
-| `browser_websocket` | Capture WebSocket connections and messages (connect, send, recv) |
-| `browser_postmessage` | Capture all window.postMessage events between frames (origin, data, source) |
+| `browser_read` | Page text (`visibleOnly`, `selector` scoping, `maxChars` truncation with `totalChars`) |
+| `browser_html` | Full page HTML, optionally truncated |
+| `browser_js` | Run arbitrary JS in the tab and return the result |
+| `browser_navigate` | Go to a URL — new tab by default, or reuse the current one |
+| `browser_tabs` | List open tabs, switch to one, close one |
+| `browser_click` | Click by CSS/`#id`/`[name=value]`/`text=`/`role=`/`label=`/`:has-text()`; `\|index=N` for ambiguous matches; selecting an `<option>` fires `change` on the parent `<select>` |
+| `browser_type` | Type into an input, optional Enter-to-submit, reports whether the value actually landed |
+| `browser_act` | Compound click/type/wait **plus** post-state (toast, counter, verify selector) in one round trip |
+| `browser_wait` | Wait for a late-injected element to exist and be visible |
+| `browser_toast` | Read the current toast, or the newest one that already faded |
+| `browser_upload` | Attach a real local file to an `<input type=file>` (CV uploads, etc.) |
+| `browser_dialog` | Arm answers for `alert()`/`confirm()`/`prompt()`, then list what fired |
+| `browser_clear_storage` | Reset `localStorage`/`sessionStorage` between runs |
 
-### Vulnerability Hunting
+### Observe
 
 | Tool | Description |
 |------|-------------|
-| `browser_security` | Collect forms, scripts, cookies, storage, external domains, meta tags, CSP meta, inline scripts, iframes |
-| `browser_dom_sinks` | Find DOM XSS sinks: innerHTML, document.write, eval, jQuery.html(), dangerouslySetInnerHTML, location.href, and more |
-| `browser_storage` | Dump cookies (full values), localStorage, sessionStorage |
-| `browser_csp` | Extract CSP from meta tags, flag weaknesses (unsafe-inline, unsafe-eval, wildcards, missing directives) |
-| `browser_cors` | Find cross-origin resources and external origins for CORS misconfiguration testing |
-| `browser_event_listeners` | Enumerate inline event handlers (onclick, onsubmit, etc.) and interactive elements |
-| `browser_strip_headers` | Toggle stripping of security headers (CSP, X-XSS-Protection, X-Frame-Options, X-Content-Type-Options) for testing |
+| `browser_console` | `console.*` output collected since load (up to 500) |
+| `browser_network` | Every request the tab made — page load, `fetch`, XHR |
+| `browser_websocket` | WebSocket connections and messages, both directions |
+| `browser_postmessage` | `window.postMessage` traffic between frames with origins |
 
-### Example: security audit
+### Hunt
 
-```
-User: audit this page for vulnerabilities
-opencode → browser_security → returns forms, scripts, cookies, external domains
-opencode: "Found 3 issues:
-  1. Login form submits over HTTP (no TLS)
-  2. No CSP meta tag detected
-  3. Inline script uses innerHTML with user-controlled input"
-```
+| Tool | Description |
+|------|-------------|
+| `browser_security` | One-shot sweep: forms, scripts, cookies, storage, external domains, meta, CSP, inline scripts, iframes |
+| `browser_dom_sinks` | DOM XSS sinks: `innerHTML`, `document.write`, `eval`, `setTimeout(string)`, `jQuery.html()`, `dangerouslySetInnerHTML`, `location.href`, … |
+| `browser_storage` | Full cookie values plus both storage areas |
+| `browser_csp` | Parse CSP, flag `unsafe-inline`/`unsafe-eval`/wildcards/missing directives |
+| `browser_cors` | Cross-origin resources and external origins to test |
+| `browser_event_listeners` | Inline handlers and interactive elements — the client-side attack surface |
+| `browser_strip_headers` | Toggle stripping of CSP/X-XSS-Protection/X-Frame-Options/X-Content-Type-Options for testing |
 
-### Example: DOM XSS hunt
+`browser_strip_headers` and `browser_upload` are deliberately powerful. Read [SECURITY.md](SECURITY.md) before using this against anything you don't own.
 
-```
-User: check for DOM XSS on this page
-opencode → browser_dom_sinks → returns sink list
-opencode: "Found innerHTML usage in 2 inline scripts, eval() in 1 script"
-opencode → browser_postmessage → returns postMessage logs
-opencode: "postMessage listener at line 42 accepts any origin — potential XSS vector"
-```
-
-### Example: CORS audit
+## Example: audit a page
 
 ```
-User: check CORS on this page
-opencode → browser_cors → returns cross-origin resources
-opencode: "3 cross-origin scripts, 1 cross-origin stylesheet. Test each for misconfigured CORS"
+audit this page for vulnerabilities
+  → browser_security    forms, scripts, cookies, external domains
+  → browser_dom_sinks   innerHTML in 2 inline scripts, eval() in 1
+  → browser_postmessage listener accepts any origin — potential XSS
 ```
 
-### Example: native dialogs
+## Example: dialogs
 
-Native `alert()`/`confirm()`/`prompt()` dialogs are browser chrome, not DOM, so they can't be clicked. The addon intercepts them in the page and queues them instead of blocking. Because `confirm()`/`prompt()` return synchronously, arm the answer **before** triggering the dialog:
+Native `alert()`/`confirm()`/`prompt()` are browser chrome, not DOM, so they can't be clicked — the addon intercepts and queues them. Because `confirm()` returns synchronously, arm the answer **before** triggering it:
 
 ```
-User: the admin page will pop a confirm — accept it
-opencode → browser_dialog answer type:confirm accept:true
-opencode → browser_click selector:"Delete all users"
-opencode → browser_dialog list → [{type: "confirm", message: "Delete all users?"}]
-opencode: "confirm accepted, page JS continued"
+the admin page will pop a confirm — accept it
+  → browser_dialog answer type:confirm accept:true     # arm
+  → browser_click selector:"Delete all users"          # trigger
+  → browser_dialog list                                # confirm it fired
 ```
 
-## CLI
+## Example: click a late-rendered button
 
-For testing without opencode:
+```
+→ browser_wait selector:"#save" timeout:8000
+→ browser_act  action:"click" selector:"#save" verify:"#toast"
+   {"clicked": true, "toast": "Saved"}
+```
+
+Ambiguous selectors fail loudly with a numbered match list rather than clicking something arbitrary; re-run with `|index=N`. Timeouts are reported as *may have landed* — check page state before retrying, so a slow click isn't executed twice.
+
+## CLI (no agent needed)
 
 ```bash
-node host/bridge.js read              # read page text
-node host/bridge.js html              # get page HTML
-node host/bridge.js js "document.title"  # run JS
-node host/bridge.js security          # extract security data
-node host/bridge.js dom_sinks         # find DOM XSS sinks
-node host/bridge.js storage           # dump cookies + storage
-node host/bridge.js csp               # analyze CSP
-node host/bridge.js cors              # find cross-origin resources
-node host/bridge.js postmessage       # capture postMessage events
-node host/bridge.js websocket         # capture WebSocket messages
-node host/bridge.js event_listeners   # enumerate event handlers
-node host/bridge.js dialog list       # list dialogs that have fired
-node host/bridge.js dialog answer alert  # arm: auto-dismiss the next alert
-node host/bridge.js dialog answer confirm true  # arm: accept the next confirm
-node host/bridge.js dialog answer confirm false # arm: dismiss the next confirm
-node host/bridge.js dialog answer prompt "my input"  # arm: answer the next prompt
-node host/bridge.js dialog clear      # drop all queued dialogs + armed answers
-node host/bridge.js strip_headers true  # strip security headers
-node host/bridge.js strip_headers false # restore headers
-node host/bridge.js navigate "https://example.com"  # navigate
-node host/bridge.js tabs list         # list tabs
-node host/bridge.js tabs switch 2     # switch to tab 2
+node host/bridge.js read                      # page text
+node host/bridge.js js "document.title"       # run JS
+node host/bridge.js click "text=Sign in"      # click
+node host/bridge.js type "#q" "hello" true    # type + Enter
+node host/bridge.js security                  # security sweep
+node host/bridge.js dom_sinks                 # XSS sinks
+node host/bridge.js csp                       # CSP analysis
+node host/bridge.js cors                      # CORS targets
+node host/bridge.js storage                   # cookies + storage
+node host/bridge.js postmessage               # postMessage log
+node host/bridge.js websocket                 # WebSocket log
+node host/bridge.js event_listeners           # handlers + controls
+node host/bridge.js navigate "https://example.com"
+node host/bridge.js tabs list
+node host/bridge.js tabs switch 2
+node host/bridge.js dialog answer confirm true
+node host/bridge.js strip_headers false
 ```
+
+Socket lives at `/tmp/browser-bridge.sock`; override with `BRIDGE_SOCK`.
+
+## How it works
+
+```
+agent ──stdio (MCP)──▶ mcp-server.js ──Unix socket──▶ host.js ──native messaging──▶ addon ──▶ tab
+```
+
+- **`host/mcp-server.js`** speaks MCP over stdio and forwards commands to the socket, retrying a dead socket; mutating commands report `mayHaveExecuted` instead of silently retrying.
+- **`host/host.js`** is spawned by Firefox as the native messaging host. Exactly one instance owns the socket: a dev instance yields to the Firefox one, a zombie owner is probed and stolen from, and the socket is released when Firefox closes stdin.
+- **`addon/`** runs content scripts at `document_start` in every tab, so console/network/WebSocket capture starts before the page's own scripts and dialogs are intercepted, not blocked.
 
 ## Files
 
 | Path | Role |
 |------|------|
-| `addon/` | Browser extension (manifest, background, content scripts) |
+| `addon/` | Firefox extension — background relay, content script, dialog/network hooks |
 | `host/` | Native messaging host, MCP server, CLI client |
-| `tests/` | Tool test suite + selector logic smoke test |
-| `bench/ui/` | Multi-page shop (Acme Shop) used for UI navigation testing with judge/grade scripts |
+| `tests/` | Tool suite (needs Firefox) + selector-logic unit test (pure Node) |
+| `bench/ui/` | Multi-page shop used to bench UI navigation, with judge/grade scripts |
+| `install.sh` | Native host registration + MCP client wiring |
 
-## Testing
-
-### Tool tests — `tests/`
-
-```bash
-devbox run test-tools
-```
-
-Runs 16 tests covering all 15 `browser_*` tools against a local test page. Orchestrates HTTP server, extension (temp profile), and host bridge — then tears down on exit. CI-ready.
-
-### UI navigation bench — `bench/ui/`
-
-Multi-page shop (catalog, cart, checkout, account) for exercising the navigation tools against realistic UI (menus, toasts, modals, tabs, pagination, late-injected elements).
+## Development
 
 ```bash
-devbox run bench-ui      # serve the shop on :8765
-devbox run test-ui       # judge: run the shop through the MCP socket and grade each task
+npm install
+npm run lint                      # web-ext lint the addon
+npm test                          # selector + MCP/CLI relay tests, no browser needed
+devbox run test-tools             # full tool suite (starts Firefox + a local server)
+devbox run test-ui                # UI navigation bench
+npm run dev                       # run the addon in a temp profile
+npm run reload-host               # restart the host bridge
 ```
 
-`bench/ui/judge.js` verifies the shop's interactions against a running bridge; `bench/ui/grade.js` scores a previously-run AI session from its evidence log. Regenerate the pages after editing shared markup with `node bench/ui/build.js`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) — including how to add an MCP tool end to end. CI runs lint, the packaging build, and the browser-free tests on every PR.
 
-For fast dev iteration:
+## FAQ
 
-```bash
-npm run dev          # start extension with temp profile
-npm run reload-host  # restart host bridge
-```
+**Does it use my real browser session?** Yes — that's the point. It acts on the active tab of the Firefox you have open, with your cookies. There is no separate profile unless you make one.
 
-## Contributing
+**Can I point it at a different profile?** Launch Firefox with another profile and install the addon there; the host is per-user, so the socket follows whichever Firefox spawned it.
 
-PRs welcome. omp and opencode are wired by `install.sh`; for Cursor, Claude Code, or another MCP client, point it at `host/mcp-server.js` yourself. The bridge is client-agnostic (stdio MCP), so it should just work. Test with `devbox run test-tools` and `npm run lint`.
+**Why not Chrome/Playwright/Puppeteer?** Those start a fresh browser and expose automation fingerprints. This runs inside an existing one. If you want headless, this is the wrong tool.
+
+**Does it work with Cursor / Claude Code / Zed?** The server is a plain stdio MCP process, so yes in principle; only omp and opencode are wired by `install.sh`. Add the config yourself.
+
+**Firefox closed and the agent hangs?** Restart Firefox — the addon re-spawns the host and the MCP server retries. `npm run reload-host` restarts it manually.
+
+**The extension needs `<all_urls>`. Why?** It has to run in whichever tab you point it at, and capture requests before page scripts do. It sends nothing anywhere; there is no telemetry and no network listener outside your machine.
+
+**Who else can talk to the bridge?** The host socket (`/tmp/browser-bridge.sock`) is `0666` and unauthenticated, so on a shared machine any local user can drive your browser through it. That is documented under [SECURITY.md](SECURITY.md), along with `BRIDGE_SOCK` if you want to scope it down. On a single-user laptop it is equivalent to "anything running as you".
+
+## Acknowledgements
+
+- **[@Overnightdev308](https://github.com/Overnightdev308)** — reported that opencode never saw the server ([#2](https://github.com/jordandubu/browser-bridge/issues/2)) and provided the corrected config that pinned it to `mcp.servers` instead of a root `mcpServers` key.
+- **[@famewolf](https://github.com/famewolf)** — the tab-per-navigation complaint in the same thread drove the `newTab: false` guidance in the FAQ.
+
+Contributions of any size are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE). Not affiliated with Mozilla. Use it only against systems you are authorized to test.
