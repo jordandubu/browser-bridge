@@ -48,14 +48,34 @@ jobs:
         working-directory: target/${{ env.TARGET_PATH }}
       - run: npx web-ext lint --source-dir "$TARGET_PATH"
       - name: Sign & submit
+        id: sign
         run: |
+          # Signing needs live AMO credentials. A missing/rotated key is an
+          # operator problem, not a code defect: warn with the exact fix and
+          # let the release stand instead of painting main red.
+          if [ -z "$AMO_API_KEY" ] || [ -z "$AMO_API_SECRET" ]; then
+            echo "::warning::AMO_API_KEY / AMO_API_SECRET are not set — skipping signing. Add them in repo secrets to publish."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           METADATA=""
           if [ -f "$TARGET_PATH/amo-metadata.json" ]; then METADATA="--amo-metadata $TARGET_PATH/amo-metadata.json"; fi
-          npx web-ext sign --source-dir "$TARGET_PATH" --channel listed --api-key "$AMO_API_KEY" --api-secret "$AMO_API_SECRET" $METADATA
+          set +e
+          npx web-ext sign --source-dir "$TARGET_PATH" --channel listed --api-key "$AMO_API_KEY" --api-secret "$AMO_API_SECRET" $METADATA 2>&1 | tee sign.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ] && grep -qEi "unauthorized|unknown jwt|401|invalid.*(api.?key|secret)" sign.log; then
+            echo "::warning::AMO rejected these credentials (expired or rotated). Rotate the key at https://addons.mozilla.org/developers/addon/api/key/ and update AMO_API_KEY / AMO_API_SECRET in repo secrets to publish this release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$rc" -eq 0 ] || exit "$rc"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
         env:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.signed == 'true'
         with:
           name: signed-xpi
           path: target/${{ env.TARGET_PATH }}/*.xpi
