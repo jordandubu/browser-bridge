@@ -59,7 +59,7 @@ jobs:
             exit 0
           fi
           METADATA=""
-          if [ -f "$TARGET_PATH/amo-metadata.json" ]; then METADATA="--amo-metadata $TARGET_PATH/amo-metadata.json"; fi
+          if [ -f "amo-metadata.json" ]; then METADATA="--amo-metadata amo-metadata.json"; fi
           set +e
           npx web-ext sign --source-dir "$TARGET_PATH" --channel listed --api-key "$AMO_API_KEY" --api-secret "$AMO_API_SECRET" $METADATA 2>&1 | tee sign.log
           rc=${PIPESTATUS[0]}

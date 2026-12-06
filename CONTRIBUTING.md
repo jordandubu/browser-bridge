@@ -6,7 +6,7 @@ behavior they affect.
 
 ## Development setup
 
-You need Firefox and Node.js ≥ 18. There are two equivalent paths.
+You need Firefox and Node.js ≥ 20. There are two equivalent paths.
 
 ### With devbox (pinned Node 22)
 

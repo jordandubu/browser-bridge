@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "browser-bridge",
-  "version": "1.7",
-  "description": "Bridge opencode into your browser. Read pages, execute JS, audit security — from your terminal.",
+  "version": "1.7.1",
+  "description": "Drive your real Firefox from omp or opencode: read pages, click, fill forms, audit security — from your terminal.",
   "license": "MIT",
   "permissions": ["nativeMessaging", "activeTab", "tabs", "webNavigation", "<all_urls>", "webRequest", "webRequestBlocking"],
   "background": {
