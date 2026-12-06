@@ -10,7 +10,7 @@
 Works with [omp](https://github.com/can1357/oh-my-pi) (primary) and [opencode](https://opencode.ai); any stdio MCP client works.
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="Agent talks MCP over stdio to the bridge server, which relays over a Unix socket to the native messaging host, which drives the Firefox addon inside the active tab." width="880">
+  <a href="docs/assets/architecture.svg"><img src="docs/assets/architecture.svg" alt="omp/opencode speaks MCP over stdio to mcp-server.js, which relays over a Unix socket to host.js, the native messaging host Firefox spawns, which talks to the addon's content script and so to the tab you are in." width="880"></a>
 </p>
 
 ## Why this exists
