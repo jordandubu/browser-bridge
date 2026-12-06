@@ -1,0 +1,14 @@
+{
+  "version": {
+    "license": "MIT"
+  },
+  "categories": {
+    "firefox": ["web-development"]
+  },
+  "summary": {
+    "en-US": "Let omp or opencode drive your real Firefox: read pages, click, fill forms, audit security."
+  },
+  "homepage": {
+    "en-US": "https://github.com/jordandubu/browser-bridge"
+  }
+}

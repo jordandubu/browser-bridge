@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
-`MAJOR.MINOR` versions that track the Firefox addon's `manifest.json`.
+versions that track the Firefox addon's `manifest.json`.
 
-## [Unreleased]
+## [1.7.1] - 2026-12-06
 
 ### Added
 
@@ -17,11 +17,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The addon description names omp as well as opencode, in both `manifest.json`
+  and the AMO listing. `amo-metadata.json` now carries the store summary,
+  categories, homepage, and license so uploads stop drifting from the repo.
 - The signing workflow runs on published releases and manual dispatch only.
   Stale AMO credentials were failing every push to `main`; signing is a
   release step, not a per-commit one.
 - `package.json` gains license, repository, homepage, keywords, `engines`, and
-  npm scripts (`test`, `test:tools`); its version tracks the addon (1.7.0).
+  npm scripts (`test`, `test:tools`); its version tracks the addon.
 
 ### Fixed
 
@@ -37,7 +40,7 @@ All notable changes to this project are documented here. The format follows
 
 - README documents the per-client MCP config for omp and opencode.
 
-## [1.7.0]
+## [1.7.0] - 2026-12-06
 
 ### Added
 
