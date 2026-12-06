@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 264" width="880" height="264" role="img" aria-labelledby="t d">
+  <title id="t">browser-bridge architecture</title>
+  <desc id="d">The agent talks MCP over stdio to mcp-server.js, which relays commands over a Unix socket to host.js, spawned by Firefox as the native messaging host, which drives the addon inside the active tab.</desc>
+  <style>
+    text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .box { fill: none; stroke: #7d8590; stroke-width: 1.5; }
+    .lbl { fill: #7d8590; font-size: 13px; }
+    .name { fill: #7d8590; font-size: 15px; font-weight: 600; }
+    .wire { stroke: #2f81f7; stroke-width: 1.5; fill: none; }
+    .wirelbl { fill: #2f81f7; font-size: 11.5px; }
+    .arrow { fill: #2f81f7; }
+    @media (prefers-color-scheme: dark) {
+      .box { stroke: #9198a1; }
+      .lbl, .name { fill: #9198a1; }
+      .wire { stroke: #4493f8; }
+      .wirelbl { fill: #4493f8; }
+      .arrow { fill: #4493f8; }
+    }
+  </style>
+
+  <!-- agent -->
+  <rect class="box" x="8" y="76" width="150" height="88" rx="10"/>
+  <text class="name" x="83" y="110" text-anchor="middle">omp / opencode</text>
+  <text class="lbl" x="83" y="132" text-anchor="middle">or any stdio MCP client</text>
+  <text class="lbl" x="83" y="150" text-anchor="middle">you chat here</text>
+
+  <!-- mcp server -->
+  <rect class="box" x="204" y="62" width="168" height="116" rx="10"/>
+  <text class="name" x="288" y="100" text-anchor="middle">mcp-server.js</text>
+  <text class="lbl" x="288" y="122" text-anchor="middle">MCP over stdio</text>
+  <text class="lbl" x="288" y="140" text-anchor="middle">24 browser_* tools</text>
+  <text class="lbl" x="288" y="158" text-anchor="middle">retries, mayHaveExecuted</text>
+
+  <!-- host -->
+  <rect class="box" x="418" y="62" width="152" height="116" rx="10"/>
+  <text class="name" x="494" y="100" text-anchor="middle">host.js</text>
+  <text class="lbl" x="494" y="122" text-anchor="middle">native messaging host</text>
+  <text class="lbl" x="494" y="140" text-anchor="middle">spawned by Firefox</text>
+  <text class="lbl" x="494" y="158" text-anchor="middle">one socket owner</text>
+
+  <!-- addon -->
+  <rect class="box" x="616" y="62" width="124" height="116" rx="10"/>
+  <text class="name" x="678" y="100" text-anchor="middle">addon</text>
+  <text class="lbl" x="678" y="122" text-anchor="middle">content script</text>
+  <text class="lbl" x="678" y="140" text-anchor="middle">document_start</text>
+  <text class="lbl" x="678" y="158" text-anchor="middle">console / net / ws</text>
+
+  <!-- tab -->
+  <rect class="box" x="786" y="76" width="86" height="88" rx="10"/>
+  <text class="name" x="829" y="112" text-anchor="middle">tab</text>
+  <text class="lbl" x="829" y="134" text-anchor="middle">your</text>
+  <text class="lbl" x="829" y="150" text-anchor="middle">session</text>
+
+  <!-- wires -->
+  <g class="wire">
+    <path d="M158 118 H196"/>
+    <path d="M372 118 H410"/>
+    <path d="M570 118 H608"/>
+    <path d="M740 118 H778"/>
+  </g>
+  <g class="arrow">
+    <path d="M204 118 l-8 -4 v8 z"/>
+    <path d="M418 118 l-8 -4 v8 z"/>
+    <path d="M616 118 l-8 -4 v8 z"/>
+    <path d="M786 118 l-8 -4 v8 z"/>
+  </g>
+
+  <text class="wirelbl" x="177" y="108" text-anchor="middle">stdio</text>
+  <text class="wirelbl" x="390" y="108" text-anchor="middle">socket</text>
+  <text class="wirelbl" x="593" y="108" text-anchor="middle">stdio</text>
+  <text class="wirelbl" x="763" y="108" text-anchor="middle">DOM</text>
+
+  <text class="lbl" x="8" y="230">Commands flow right; page state flows back the same way.</text>
+  <text class="lbl" x="8" y="250">No WebDriver, no Marionette, no separate profile, no cookie export.</text>
+</svg>

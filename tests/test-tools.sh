@@ -37,3 +37,4 @@ sleep 5
 echo "[3/4] Running tool tests..."
 node test-tools.js
 node test-selector-logic.js
+node test-mcp-relay.js

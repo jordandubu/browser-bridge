@@ -35,6 +35,41 @@ const msg = { cmd };
 
 if (cmd === "js") {
   msg.code = arg1;
+} else if (cmd === "read") {
+  msg.selector = arg1 || undefined;
+  if (arg2) msg.maxChars = parseInt(arg2, 10) || undefined;
+  if (arg3 === "true") msg.visibleOnly = true;
+} else if (cmd === "html") {
+  msg.maxChars = parseInt(arg1, 10) || undefined;
+} else if (cmd === "click") {
+  msg.selector = arg1;
+} else if (cmd === "type") {
+  msg.selector = arg1;
+  msg.value = arg2;
+  msg.pressEnter = arg3 === "true";
+} else if (cmd === "wait") {
+  msg.selector = arg1;
+  msg.timeout = parseInt(arg2, 10) || undefined;
+} else if (cmd === "act") {
+  msg.action = arg1;
+  msg.selector = arg2;
+  msg.value = arg3 || undefined;
+  if (process.argv[6] === "true") msg.pressEnter = true;
+  if (process.argv[7]) msg.verify = process.argv[7];
+} else if (cmd === "upload") {
+  // The addon can't read the disk; the host base64-encodes the file here.
+  msg.selector = arg1;
+  try {
+    const filePath = require("path").resolve(arg2);
+    const data = require("fs").readFileSync(filePath);
+    msg.fileName = require("path").basename(filePath);
+    msg.mime = msg.fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream";
+    msg.base64 = data.toString("base64");
+    msg.size = data.length;
+  } catch (e) {
+    console.error("browser-bridge: cannot read file: " + e.message);
+    process.exit(1);
+  }
 } else if (cmd === "navigate") {
   msg.url = arg1;
   msg.newTab = arg2 !== "false";

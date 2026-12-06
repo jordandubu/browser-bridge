@@ -1,11 +1,15 @@
+# Signing is release-only on purpose: the AMO API key/secret live in repo
+# secrets, and when they rotate or expire the sign run fails with
+# "Upload failed: Unauthorized" / "Unknown JWT iss (issuer)". That is a
+# credential problem, not a code defect, so it must not paint main red on
+# every commit. Trigger signing from a published GitHub release (or run it
+# manually) and refresh AMO_API_KEY / AMO_API_SECRET in the repo secrets
+# whenever the AMO credentials rotate.
 name: Sign & Submit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - addon/**
-      - package.json
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       repo:

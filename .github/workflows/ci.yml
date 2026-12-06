@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Shell syntax (install.sh)
+        run: bash -n install.sh
+
+      - name: Node syntax check
+        run: |
+          node --check host/host.js
+          node --check host/mcp-server.js
+          node --check host/bridge.js
+          node --check addon/background.js
+          node --check addon/content.js
+
+      - name: Install dependencies
+        run: npm ci
+
+      # web-ext lint's exit code is not reliable enough to be the only gate
+      # (warnings are tolerated, and a crashed lint must not read as success),
+      # so the Validation Summary error count is checked explicitly.
+      - name: Lint addon
+        run: |
+          npm run lint 2>&1 | tee web-ext-lint.log || true
+          errors=$(awk '/^errors[[:space:]]/{print $2; exit}' web-ext-lint.log)
+          echo "web-ext lint error count: ${errors:-<unparsed>}"
+          if [ -z "$errors" ]; then
+            echo "::error::could not parse the web-ext lint Validation Summary"
+            exit 1
+          fi
+          if [ "$errors" -ne 0 ]; then
+            echo "::error::web-ext lint reported $errors error(s)"
+            exit 1
+          fi
+
+      # Browser-free: selector resolution, plus the MCP/CLI relay paths where
+      # a tool schema and the message actually sent were allowed to drift.
+      - name: Unit tests (pure node)
+        run: npm test
+
+      - name: Build extension
+        run: |
+          npm run build
+          shopt -s nullglob
+          zips=(web-ext-artifacts/*.zip)
+          printf 'artifact: %s\n' "${zips[@]}"
+          if [ "${#zips[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one .zip in web-ext-artifacts, found ${#zips[@]}"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-bridge-zip
+          path: web-ext-artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 14

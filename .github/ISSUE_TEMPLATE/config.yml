@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/jordandubu/browser-bridge/security/advisories/new
+    about: Please report security issues privately, never in a public issue. See SECURITY.md for scope and the threat model.
+  - name: Questions and usage help
+    url: https://github.com/jordandubu/browser-bridge#faq
+    about: Check the README FAQ and the tool reference before opening an issue.

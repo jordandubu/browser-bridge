@@ -50,8 +50,9 @@ const NAVIGATE_TIMEOUT = 15000;
 const SEND_RETRIES = 2;
 // Mutating actions whose response may be lost when the page handles the click
 // but the socket/connection dies before the reply arrives. For these, a
-// timeout is reported as a non-fatal warning: the action may have landed.
-const MUTATING_CMDS = new Set(["click", "type", "act", "clear_storage"]);
+// timeout/gone socket is reported as a non-fatal warning (mayHaveExecuted)
+// instead of a bare error, so a caller checks page state before retrying.
+const MUTATING_CMDS = new Set(["click", "type", "act", "clear_storage", "upload", "strip_headers"]);
 
 function send(msg) {
   return new Promise((resolve, reject) => {
@@ -345,7 +346,7 @@ async function handle(line) {
         } else if (name === "browser_toast") {
           result = await send({ cmd: "toast" });
         } else if (name === "browser_dialog") {
-          result = await send({ cmd: "dialog", action: args.action || "list", accept: args.accept, value: args.value });
+          result = await send({ cmd: "dialog", action: args.action || "list", type: args.type, accept: args.accept, value: args.value });
         } else if (name === "browser_clear_storage") {
           result = await send({ cmd: "clear_storage" });
         } else if (name === "browser_html") {
