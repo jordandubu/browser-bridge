@@ -34,9 +34,9 @@ jobs:
     env:
       TARGET_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.path || 'addon' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.repo) }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.repo }}
         with:
           repository: ${{ inputs.repo }}
