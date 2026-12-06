@@ -34,9 +34,9 @@ jobs:
     env:
       TARGET_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.path || 'addon' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.repo) }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.repo }}
         with:
           repository: ${{ inputs.repo }}
@@ -74,7 +74,7 @@ jobs:
         env:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.sign.outputs.signed == 'true'
         with:
           name: signed-xpi
